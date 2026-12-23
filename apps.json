@@ -16,18 +16,18 @@
       "iconURL": "https://raw.githubusercontent.com/txkaimxra/Aether/main/Assets/icon.png",
       "tintColor": "#10B981",
       "version": "1.0",
-      "versionDate": "2026-12-23T15:55:00Z",
-      "versionDescription": "Первоначальная сборка Aether (sing-box 1.11.11)",
+      "versionDate": "2026-12-23T16:30:32Z",
+      "versionDescription": "fix: Swift frame(minWidth:minHeight:) and await outside ?? autoclosure",
       "downloadURL": "https://github.com/txkaimxra/Aether/releases/download/v1.0/Aether-1.0.ipa",
-      "size": 10030393,
+      "size": 10021049,
       "versions": [
         {
           "version": "1.0",
           "buildVersion": "1",
-          "date": "2026-12-23T15:55:00Z",
-          "localizedDescription": "Первоначальная сборка Aether (sing-box 1.11.11)",
+          "date": "2026-12-23T16:30:32Z",
+          "localizedDescription": "fix: Swift frame(minWidth:minHeight:) and await outside ?? autoclosure",
           "downloadURL": "https://github.com/txkaimxra/Aether/releases/download/v1.0/Aether-1.0.ipa",
-          "size": 10030393,
+          "size": 10021049,
           "minOSVersion": "17.0"
         }
       ]
