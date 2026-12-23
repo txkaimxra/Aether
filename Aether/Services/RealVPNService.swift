@@ -239,7 +239,13 @@ final class RealVPNService: VPNServiceProtocol {
             subscriptionService.saveActiveNode(targetNode)
         }
 
-        guard let existing = manager ?? (try? await loadAllManagers())?.first(where: isAetherManager) else {
+        let existing: NETunnelProviderManager?
+        if let current = manager {
+            existing = current
+        } else {
+            existing = (try? await loadAllManagers())?.first(where: isAetherManager)
+        }
+        guard let existing else {
             return
         }
         configure(manager: existing, node: targetNode, configJSON: configJSON, settings: settings)

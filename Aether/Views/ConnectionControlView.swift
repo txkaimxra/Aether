@@ -31,7 +31,7 @@ struct ConnectionControlView: View {
                     .tracking(2.0)
                     .foregroundStyle(buttonColor)
                     .padding(.horizontal, 30)
-                    .frame(minWidth: 204, height: 48)
+                    .frame(minWidth: 204, minHeight: 48)
                     .interactiveGlassCapsule(accent: buttonColor, isPressed: isPressed)
                     .scaleEffect(isPressed ? 0.97 : 1.0)
                     .contentShape(Capsule())
