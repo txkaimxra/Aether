@@ -1,0 +1,18 @@
+Aether — исходники UI-прототипа iOS VPN-клиента
+
+Ветка: cursor/vpn-client-ui-8fda
+Коммит: e437db6
+
+Открыть:
+  open Aether.xcodeproj
+
+Если проект нужно пересобрать:
+  xcodegen generate
+  open Aether.xcodeproj
+
+Требования: Xcode, iOS 17+, симулятор iPhone.
+Сеть, Network Extension и реальный VPN в этот код не входят.
+Контракт для будущего ядра: Aether/Services/VPNServiceProtocol.swift
+
+История git: Aether.bundle
+  git clone Aether.bundle Aether

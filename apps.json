@@ -1,0 +1,37 @@
+{
+  "name": "Aether",
+  "identifier": "app.sapodilla733.ruby4928.source",
+  "subtitle": "Aether iOS VPN Client (sing-box)",
+  "description": "Официальный источник сборок Aether — минималистичного iOS VPN-клиента на ядре sing-box.",
+  "iconURL": "https://raw.githubusercontent.com/txkaimxra/Aether/main/Assets/icon.png",
+  "website": "https://github.com/txkaimxra/Aether",
+  "sourceURL": "https://raw.githubusercontent.com/txkaimxra/Aether/main/apps.json",
+  "apps": [
+    {
+      "name": "Aether",
+      "bundleIdentifier": "app.sapodilla733.ruby4928",
+      "developerName": "txkaimxra",
+      "subtitle": "AMOLED iOS VPN-клиент на ядре sing-box",
+      "localizedDescription": "Aether — iOS VPN-клиент на ядре sing-box (VLESS Reality/WS/gRPC, VMess, Trojan, Shadowsocks, Hysteria2) с AMOLED + Liquid Glass интерфейсом, процедурными 3D ASCII-сценами, живым пингом (TCP / HTTP 204), автопереключением, умной маршрутизацией и инспектором соединений.",
+      "iconURL": "https://raw.githubusercontent.com/txkaimxra/Aether/main/Assets/icon.png",
+      "tintColor": "#10B981",
+      "version": "1.0",
+      "versionDate": "2026-12-23T15:55:00Z",
+      "versionDescription": "Первоначальная сборка Aether (sing-box 1.11.11)",
+      "downloadURL": "https://github.com/txkaimxra/Aether/releases/download/v1.0/Aether-1.0.ipa",
+      "size": 10030393,
+      "versions": [
+        {
+          "version": "1.0",
+          "buildVersion": "1",
+          "date": "2026-12-23T15:55:00Z",
+          "localizedDescription": "Первоначальная сборка Aether (sing-box 1.11.11)",
+          "downloadURL": "https://github.com/txkaimxra/Aether/releases/download/v1.0/Aether-1.0.ipa",
+          "size": 10030393,
+          "minOSVersion": "17.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

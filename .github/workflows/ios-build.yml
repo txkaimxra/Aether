@@ -1,0 +1,183 @@
+name: iOS Build & Release (GBox)
+
+on:
+  push:
+    branches:
+      - main
+      - "cursor/**"
+    paths-ignore:
+      - "apps.json"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Build & Publish Aether IPA (sing-box)
+    runs-on: macos-15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift Package dependencies (Libbox.xcframework)
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Aether.xcodeproj \
+            -scheme Aether
+
+      - name: Build Aether & PacketTunnel (Release, unsigned)
+        run: |
+          xcodebuild build \
+            -project Aether.xcodeproj \
+            -scheme Aether \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Aether.app"
+          EXT_PATH="$APP_PATH/PlugIns/PacketTunnel.appex"
+
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Error: Aether.app not found at $APP_PATH"
+            exit 1
+          fi
+          if [ ! -d "$EXT_PATH" ]; then
+            echo "Error: PacketTunnel.appex not found at $EXT_PATH"
+            exit 1
+          fi
+
+          rm -rf "$RUNNER_TEMP/ipa"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/Aether.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/Aether-unsigned.ipa" Payload)
+          ls -lh "$RUNNER_TEMP/Aether-unsigned.ipa"
+
+      - name: Upload Aether-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-unsigned-ipa
+          path: ${{ runner.temp }}/Aether-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish GitHub Release & Update apps.json
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          PLIST_PATH=$(ls "$RUNNER_TEMP"/ipa/Payload/*.app/Info.plist | head -n 1)
+          APP_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$PLIST_PATH")
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST_PATH")
+          SHORT_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST_PATH")
+          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST_PATH")
+
+          IPA_NAME="${APP_NAME}-${SHORT_VERSION}.ipa"
+          IPA_PATH="$RUNNER_TEMP/${IPA_NAME}"
+          cp "$RUNNER_TEMP/Aether-unsigned.ipa" "$IPA_PATH"
+          IPA_SIZE=$(stat -f%z "$IPA_PATH")
+          TAG="v${SHORT_VERSION}"
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+
+          echo "Publishing ${IPA_NAME} (${IPA_SIZE} bytes) for ${BUNDLE_ID} -> tag ${TAG}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA_PATH" --clobber
+          else
+            gh release create "$TAG" "$IPA_PATH" \
+              --title "${APP_NAME} ${SHORT_VERSION}" \
+              --notes "$COMMIT_MSG"
+          fi
+
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${IPA_NAME}"
+
+          APP_BUNDLE_ID="$BUNDLE_ID" \
+          APP_VERSION="$SHORT_VERSION" \
+          APP_BUILD="$BUILD_VERSION" \
+          APP_DESC="$COMMIT_MSG" \
+          APP_URL="$DOWNLOAD_URL" \
+          APP_SIZE="$IPA_SIZE" \
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+
+          apps_path = Path("apps.json")
+          data = json.loads(apps_path.read_text(encoding="utf-8"))
+
+          bundle_id = os.environ["APP_BUNDLE_ID"]
+          version = os.environ["APP_VERSION"]
+          build_version = os.environ["APP_BUILD"]
+          desc = os.environ["APP_DESC"]
+          download_url = os.environ["APP_URL"]
+          size = int(os.environ["APP_SIZE"])
+          now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          matched = False
+          for app in data.get("apps", []):
+              if app.get("bundleIdentifier") == bundle_id:
+                  app["version"] = version
+                  app["versionDate"] = now_iso
+                  app["versionDescription"] = desc
+                  app["downloadURL"] = download_url
+                  app["size"] = size
+
+                  new_entry = {
+                      "version": version,
+                      "buildVersion": build_version,
+                      "date": now_iso,
+                      "localizedDescription": desc,
+                      "downloadURL": download_url,
+                      "size": size,
+                      "minOSVersion": "17.0",
+                  }
+
+                  existing = [
+                      v for v in app.get("versions", [])
+                      if not (v.get("version") == version and v.get("downloadURL") == download_url)
+                  ]
+                  app["versions"] = ([new_entry] + existing)[:12]
+                  matched = True
+                  break
+
+          if not matched:
+              raise SystemExit(f"App with bundleIdentifier {bundle_id} not found in apps.json")
+
+          apps_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet apps.json; then
+            git add apps.json
+            git commit -m "chore: update apps.json for ${TAG} [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          else
+            echo "apps.json unchanged, skipping commit."
+          fi
